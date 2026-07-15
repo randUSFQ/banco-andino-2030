@@ -1,0 +1,57 @@
+# ══════════════════════════════════════════════════════════════════════
+# Banco Andino — banco de práctica del programa
+# `make up` levanta todo. El gateway queda en http://localhost:8080
+# y la consola en http://localhost:3000
+#
+# Componibilidad en acto (Módulo 2): el servicio `core` monta TODOS los
+# dominios (ola 0, monolito modular). Para separar un dominio en su
+# propio contenedor —olas siguientes— copie el bloque `core` y ajuste
+# DOMAINS. El código no cambia: cambia la topología.
+# ══════════════════════════════════════════════════════════════════════
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: banco
+      POSTGRES_PASSWORD: banco   # docente; en Módulo 3 se mueve a secreto
+      POSTGRES_DB: banco
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U banco"]
+      interval: 3s
+      retries: 15
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  siga:
+    build: ./siga
+    environment:
+      DATABASE_URL: postgresql+psycopg2://banco:banco@db:5432/banco
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8001:8001"]
+
+  core:
+    build: ./core
+    environment:
+      DATABASE_URL: postgresql+psycopg2://banco:banco@db:5432/banco
+      DOMAINS: party,product,savings,payment,ledger,open
+      # CHAOS_DOMAIN: savings   ← descomentar en el ejercicio del Módulo 6
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  gateway:
+    build: ./gateway
+    environment:
+      CORE_URL: http://core:8000
+      SIGA_URL: http://siga:8001
+    depends_on: [core, siga]
+    ports: ["8080:8080"]
+
+  frontend:
+    image: nginx:alpine
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    ports: ["3000:80"]
+
+volumes:
+  pgdata:

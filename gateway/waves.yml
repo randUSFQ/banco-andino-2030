@@ -1,0 +1,49 @@
+# ══════════════════════════════════════════════════════════════════════
+# PLAN DE OLAS DE BANCO ANDINO — este archivo ES el plan de migración.
+#
+# Laboratorio L5 / Módulo 3: para migrar una capacidad, cambie su ruta
+# de "siga" a "core" y abra un pull request. El CI ejecuta
+# policy/check.py, que valida las dependencias del Módulo 2:
+#
+#   R1  cuentas=core  exige  clientes=core y productos=core
+#       (la cuenta necesita identidad y condiciones ya migradas)
+#   R2  contabilidad=core  exige  TODO lo demás en core
+#       (el libro mayor va en la última ola: una sola verdad)
+#   R3  toda ola declarada debe tener fecha_apagado_legado
+#       (sin fecha de apagado, la ola no se aprueba)
+#
+# Revertir = volver a "siga". Pregunta obligatoria antes de revertir:
+# ¿qué pasa con los datos escritos en el core durante la ventana?
+# ══════════════════════════════════════════════════════════════════════
+
+rutas:
+  clientes: siga
+  productos: core        # SIGA nunca tuvo catálogo: nace en el core
+  cuentas: siga
+  pagos: siga
+  contabilidad: siga     # 501: SIGA no tiene doble partida. Documentado.
+
+olas:
+  - nombre: ola-1-productos
+    capacidades: [productos]
+    estado: completada
+    fecha_apagado_legado: "2026-03-31"
+    reversion: "no aplica: capacidad nueva, no existía en SIGA"
+
+  - nombre: ola-2-clientes-y-pagos
+    capacidades: [clientes, pagos]
+    estado: planificada
+    fecha_apagado_legado: "2026-09-30"
+    reversion: "volver rutas a siga; ordenes creadas en core se re-presentan por el canal (idempotencia las hace seguras)"
+
+  - nombre: ola-3-cuentas
+    capacidades: [cuentas]
+    estado: planificada
+    fecha_apagado_legado: "2027-06-30"
+    reversion: "corte por cohortes de clientes; saldos reconciliados contra cierre de SIGA del día anterior"
+
+  - nombre: ola-4-contabilidad
+    capacidades: [contabilidad]
+    estado: planificada
+    fecha_apagado_legado: "2027-12-31"
+    reversion: "no hay: es el corte final. Por eso va última y por eso R2 existe."

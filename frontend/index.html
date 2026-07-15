@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco Andino · Consola de operación</title>
+<style>
+  :root{--ink:#131B22;--ink60:rgba(19,27,34,.6);--ink12:rgba(19,27,34,.12);--paper:#E9ECEE;
+    --rail:#0F4C5C;--signal:#5B2FD6;--credit:#0B6B4F;--alert:#B3261E;--brass:#A87A0B;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;--body:system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{border-bottom:2px solid var(--ink);padding:26px 0 18px;
+    background:repeating-linear-gradient(180deg,transparent 0 35px,var(--ink12) 35px 36px)}
+  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--rail);margin:0 0 6px}
+  h1{font-size:30px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--ink60);font-size:13.5px;margin:4px 0 0}
+  nav{display:flex;gap:0;border-bottom:1px solid var(--ink);margin-top:18px}
+  nav button{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    border:0;background:transparent;padding:10px 16px;cursor:pointer;color:var(--ink60);border-bottom:3px solid transparent}
+  nav button.on{color:var(--ink);border-bottom-color:var(--signal)}
+  main{padding:26px 0 60px}
+  .pane{display:none}.pane.on{display:block}
+  h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
+  .card{background:#fff;border:1px solid var(--ink12);padding:18px;margin:0 0 16px}
+  label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink60);margin:10px 0 4px}
+  input,select{width:100%;max-width:340px;padding:9px 10px;border:1px solid var(--ink12);font-family:var(--mono);font-size:13px;background:#fff}
+  .btn{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    border:1px solid var(--ink);background:var(--ink);color:#fff;padding:10px 16px;cursor:pointer;margin-top:14px}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn:hover{background:var(--rail);border-color:var(--rail);color:#fff}
+  pre{background:var(--ink);color:#C8E6D9;font-family:var(--mono);font-size:12px;padding:14px;overflow:auto;
+    margin:14px 0 0;min-height:52px;white-space:pre-wrap}
+  .kv{font-family:var(--mono);font-size:12px;color:var(--ink60)}
+  .kv b{color:var(--ink);font-size:15px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;text-align:left;
+    color:var(--ink60);border-bottom:1px solid var(--ink);padding:6px 8px 6px 0}
+  td{padding:8px 8px 8px 0;border-bottom:1px solid var(--ink12);font-family:var(--mono);font-size:12px}
+  .pill{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border:1px solid}
+  .pill.siga{color:var(--brass);border-color:var(--brass)}
+  .pill.core{color:var(--credit);border-color:var(--credit)}
+  .note{font-size:12.5px;color:var(--ink60);border-left:2px solid var(--brass);padding-left:10px;margin:12px 0 0;max-width:62ch}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p class="eyebrow">USFQ · AI-Driven Banking Architecture · Banco de práctica</p>
+  <h1>Banco Andino — consola de operación</h1>
+  <p class="sub">Frontend del laboratorio. Cada pestaña opera contra el gateway strangler: qué sistema responde depende de <span class="kv">waves.yml</span>, no de esta pantalla.</p>
+  <nav>
+    <button class="on" data-p="cuentas">Cuentas</button>
+    <button data-p="pagos">Transferir</button>
+    <button data-p="libro">Libro mayor</button>
+    <button data-p="olas">Plan de olas</button>
+    <button data-p="batch">Batch SIGA</button>
+  </nav>
+</div></header>
+<main class="wrap">
+
+  <div class="pane on" id="p-cuentas">
+    <h2>Consulta de cuenta</h2>
+    <div class="card">
+      <label>Número de cuenta (SIGA: 100001 · core: CA-1001)</label>
+      <input id="q-cta" value="100001">
+      <button class="btn" onclick="verCuenta()">Consultar</button>
+      <pre id="out-cta">—</pre>
+      <p class="note">Con <b>cuentas: siga</b> en waves.yml, la respuesta trae "interes_pendiente_de_cierre": el devengo no existe hasta el batch (DEFECTO 4). Con <b>cuentas: core</b>, el saldo trae "disponible" descontando reservas activas.</p>
+    </div>
+  </div>
+
+  <div class="pane" id="p-pagos">
+    <h2>Transferencia</h2>
+    <div class="card">
+      <label>Origen</label><input id="t-o" value="100001">
+      <label>Destino</label><input id="t-d" value="100002">
+      <label>Monto (centavos)</label><input id="t-m" value="10000">
+      <label>Idempotency-Key (la genera el canal)</label><input id="t-k" readonly>
+      <div>
+        <button class="btn" onclick="pagar(true)">Enviar (clave nueva)</button>
+        <button class="btn ghost" onclick="pagar(false)">Reintentar (misma clave)</button>
+      </div>
+      <pre id="out-pago">—</pre>
+      <p class="note">El experimento del laboratorio L4: con <b>pagos: siga</b>, "Reintentar" debita dos veces (la clave se pierde en el gateway — SIGA no la entiende). Con <b>pagos: core</b>, el reintento devuelve <b>replayed: true</b> y el saldo se debita una sola vez. Destino CA-2001 (bloqueada) provoca la compensación.</p>
+    </div>
+  </div>
+
+  <div class="pane" id="p-libro">
+    <h2>Libro mayor (doble partida)</h2>
+    <div class="card">
+      <button class="btn" onclick="verLibro()">Cargar asientos</button>
+      <pre id="out-libro">—</pre>
+      <p class="note">Con <b>contabilidad: siga</b> responde 501: SIGA no tiene doble partida (DEFECTO 5). Es un hueco honesto, no un error: la capacidad llega con la última ola.</p>
+    </div>
+  </div>
+
+  <div class="pane" id="p-olas">
+    <h2>Plan de olas — estado vivo del strangler</h2>
+    <div class="card">
+      <table id="tab-rutas"><thead><tr><th>Capacidad</th><th>Sirve hoy</th></tr></thead><tbody></tbody></table>
+      <pre id="out-olas" style="margin-top:16px">—</pre>
+      <p class="note">Esto no es una maqueta: lee <b>gateway/waves.yml</b> en vivo. Migrar una capacidad es un pull request que debe pasar policy/check.py en el CI (reglas R1–R3 del Módulo 2).</p>
+    </div>
+  </div>
+
+  <div class="pane" id="p-batch">
+    <h2>Cierre nocturno de SIGA</h2>
+    <div class="card">
+      <button class="btn" onclick="cierre()">Ejecutar batch de cierre</button>
+      <pre id="out-batch">—</pre>
+      <p class="note">Material del laboratorio L1: observe que una sola llamada liquida intereses <b>y</b> genera el archivo del buró (DEFECTO 3, cohesión técnica), y que fuera de la ventana 22:00–04:50 el sistema protesta.</p>
+    </div>
+  </div>
+
+</main>
+<script>
+const GW = localStorage.getItem("gw") || "http://localhost:8080";
+const $ = id => document.getElementById(id);
+const money = c => (c/100).toLocaleString("es-EC",{style:"currency",currency:"USD"});
+const show = (id,x) => $(id).textContent = typeof x==="string"?x:JSON.stringify(x,null,2);
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+  document.querySelectorAll(".pane").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); $("p-"+b.dataset.p).classList.add("on");
+  if(b.dataset.p==="olas") olas();
+});
+
+function nuevaClave(){ $("t-k").value = "CANAL-" + crypto.randomUUID().slice(0,13); }
+nuevaClave();
+
+async function verCuenta(){
+  try{ const r = await fetch(`${GW}/api/cuentas/${$("q-cta").value.trim()}`);
+    show("out-cta", await r.json()); }catch(e){ show("out-cta","gateway no disponible: "+e); }
+}
+async function pagar(nueva){
+  if(nueva) nuevaClave();
+  try{
+    const r = await fetch(`${GW}/api/pagos`,{method:"POST",
+      headers:{"Content-Type":"application/json","Idempotency-Key":$("t-k").value},
+      body:JSON.stringify({origen:$("t-o").value.trim(),destino:$("t-d").value.trim(),monto:+$("t-m").value})});
+    show("out-pago", await r.json());
+  }catch(e){ show("out-pago","gateway no disponible: "+e); }
+}
+async function verLibro(){
+  try{ const r = await fetch(`${GW}/api/contabilidad`); show("out-libro", await r.json()); }
+  catch(e){ show("out-libro","gateway no disponible: "+e); }
+}
+async function olas(){
+  try{
+    const w = await (await fetch(`${GW}/api/waves`)).json();
+    const tb = document.querySelector("#tab-rutas tbody");
+    tb.innerHTML = Object.entries(w.rutas).map(([c,t])=>
+      `<tr><td>${c}</td><td><span class="pill ${t}">${t}</span></td></tr>`).join("");
+    show("out-olas", w.olas);
+  }catch(e){ show("out-olas","gateway no disponible: "+e); }
+}
+async function cierre(){
+  try{ const r = await fetch(`${GW}/api/siga/batch`,{method:"POST"});
+    show("out-batch", await r.json()); }catch(e){ show("out-batch","gateway no disponible: "+e); }
+}
+</script>
+</body>
+</html>
