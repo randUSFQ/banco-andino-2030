@@ -115,7 +115,28 @@
 
 </main>
 <script>
-const GW = localStorage.getItem("gw") || "http://localhost:8080";
+function getGatewayUrl() {
+  const configuredGateway = localStorage.getItem("gw");
+
+  if (configuredGateway) {
+    return configuredGateway;
+  }
+
+  const hostname = window.location.hostname;
+
+  if (hostname.endsWith(".app.github.dev")) {
+    const gatewayHostname = hostname.replace(
+      "-3000.app.github.dev",
+      "-8080.app.github.dev"
+    );
+
+    return `${window.location.protocol}//${gatewayHostname}`;
+  }
+
+  return "http://localhost:8080";
+}
+
+const GW = getGatewayUrl();
 const $ = id => document.getElementById(id);
 const money = c => (c/100).toLocaleString("es-EC",{style:"currency",currency:"USD"});
 const show = (id,x) => $(id).textContent = typeof x==="string"?x:JSON.stringify(x,null,2);
