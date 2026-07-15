@@ -18,6 +18,7 @@ from pathlib import Path
 import httpx
 import yaml
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 CORE = os.getenv("CORE_URL", "http://core:8000")
@@ -36,7 +37,20 @@ PATHS = {
 # ACL: mapa de coexistencia cuenta SIGA ↔ cuenta core (en producción, tabla).
 ACL_CUENTAS = {"100001": "CA-1001", "100002": "CA-1002"}
 
+
+
 app = FastAPI(title="Banco Andino · Gateway strangler")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+    ],
+    allow_origin_regex=r"https://.*-3000\.app\.github\.dev",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def waves() -> dict:
